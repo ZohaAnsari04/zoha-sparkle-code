@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useRef } from "react";
 import { motion, useScroll, useSpring, useMotionValue, useTransform } from "framer-motion";
 import {
   GraduationCap,
@@ -7,96 +7,8 @@ import {
   Compass,
   Rocket
 } from "lucide-react";
-
-// Interactive Canvas Particle Component
-const ParticleBackground = () => {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    let animationFrameId: number;
-    let width = (canvas.width = canvas.parentElement?.clientWidth || window.innerWidth);
-    let height = (canvas.height = canvas.parentElement?.clientHeight || window.innerHeight);
-
-    const handleResize = () => {
-      if (!canvas || !canvas.parentElement) return;
-      width = canvas.width = canvas.parentElement.clientWidth;
-      height = canvas.height = canvas.parentElement.clientHeight;
-    };
-
-    window.addEventListener("resize", handleResize);
-
-    const particleCount = 35;
-    const particles: Array<{
-      x: number;
-      y: number;
-      radius: number;
-      vx: number;
-      vy: number;
-      alpha: number;
-      pulse: number;
-      pulseSpeed: number;
-    }> = [];
-
-    for (let i = 0; i < particleCount; i++) {
-      particles.push({
-        x: Math.random() * width,
-        y: Math.random() * height,
-        radius: Math.random() * 1.6 + 0.6,
-        vx: (Math.random() - 0.5) * 0.25,
-        vy: (Math.random() - 0.5) * 0.25,
-        alpha: Math.random() * 0.5 + 0.2,
-        pulse: Math.random() * Math.PI,
-        pulseSpeed: 0.02 + Math.random() * 0.03
-      });
-    }
-
-    const render = () => {
-      ctx.clearRect(0, 0, width, height);
-
-      particles.forEach((p) => {
-        p.x += p.vx;
-        p.y += p.vy;
-        p.pulse += p.pulseSpeed;
-
-        if (p.x < 0) p.x = width;
-        if (p.x > width) p.x = 0;
-        if (p.y < 0) p.y = height;
-        if (p.y > height) p.y = 0;
-
-        const currentAlpha = p.alpha + Math.sin(p.pulse) * 0.2;
-        const clampedAlpha = Math.max(0.1, Math.min(0.8, currentAlpha));
-
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(59, 130, 246, ${clampedAlpha})`;
-        ctx.shadowBlur = 10;
-        ctx.shadowColor = "rgba(59, 130, 246, 0.7)";
-        ctx.fill();
-      });
-
-      animationFrameId = requestAnimationFrame(render);
-    };
-
-    render();
-
-    return () => {
-      window.removeEventListener("resize", handleResize);
-      cancelAnimationFrame(animationFrameId);
-    };
-  }, []);
-
-  return (
-    <canvas
-      ref={canvasRef}
-      className="absolute inset-0 pointer-events-none z-0 w-full h-full opacity-50"
-    />
-  );
-};
+import ParticleCanvas from "@/components/ParticleCanvas";
+import { useSpotlight } from "@/hooks/use-spotlight";
 
 // 3D Tilt Card Component for Milestone Islands
 const TiltIslandCard = ({
@@ -151,19 +63,7 @@ const TiltIslandCard = ({
 };
 
 const Journey = () => {
-  const sectionRef = useRef<HTMLElement | null>(null);
-
-  // Mouse spotlight tracking
-  const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
-
-  const handleMouseMove = (e: React.MouseEvent<HTMLElement>) => {
-    if (!sectionRef.current) return;
-    const rect = sectionRef.current.getBoundingClientRect();
-    setMousePos({
-      x: e.clientX - rect.left,
-      y: e.clientY - rect.top
-    });
-  };
+  const { containerRef: sectionRef, handleMouseMove } = useSpotlight<HTMLElement>();
 
   // Scroll Progress Tracking for Snaking Path
   const { scrollYProgress } = useScroll({
@@ -208,7 +108,7 @@ const Journey = () => {
       icon: Briefcase,
       title: "AR Associate",
       subtitle: "Macksofy Technologies • Remote",
-      date: "Mar 2026 – Present",
+      date: "Mar 2026 – Dec 2026",
       badgeColor: "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
     },
     {
@@ -228,6 +128,15 @@ const Journey = () => {
       subtitle: "GAOTek Inc. • New York, US (Remote)",
       date: "Jul 2026 – Present",
       badgeColor: "bg-amber-500/10 text-amber-400 border-amber-500/30"
+    },
+    {
+      chapter: "07",
+      type: "Experience",
+      icon: Briefcase,
+      title: "Assistant Professor",
+      subtitle: "Mohd. Haji Saboo Siddik Polytechnic",
+      date: "Dec 2026 – Present",
+      badgeColor: "bg-rose-500/10 text-rose-400 border-rose-500/30"
     }
   ];
 
@@ -239,31 +148,41 @@ const Journey = () => {
       className="relative py-12 sm:py-16 lg:py-20 bg-gradient-to-br from-blue-950/20 via-background to-blue-900/10 dark:from-transparent dark:via-transparent dark:to-transparent overflow-hidden selection:bg-[#3b82f6]/30 selection:text-white"
     >
       {/* Background Ambient Lighting & Effects */}
-      <ParticleBackground />
+      <ParticleCanvas count={24} />
 
       {/* Grid Pattern Background matching AI Creative Studio */}
       <div className="absolute inset-0 bg-[linear-gradient(to_right,#8080800a_1px,transparent_1px),linear-gradient(to_bottom,#8080800a_1px,transparent_1px)] bg-[size:24px_24px] pointer-events-none" />
 
       {/* Mouse Follow Ambient Radial Spotlight */}
       <div
-        className="pointer-events-none absolute inset-0 z-0 transition-opacity duration-300 opacity-60"
+        className="pointer-events-none absolute inset-0 z-0 opacity-60"
         style={{
-          background: `radial-gradient(650px circle at ${mousePos.x}px ${mousePos.y}px, rgba(59, 130, 246, 0.12), transparent 75%)`
+          background: `radial-gradient(650px circle at var(--spotlight-x, 50%) var(--spotlight-y, 50%), rgba(59, 130, 246, 0.12), transparent 75%)`
         }}
       />
 
       {/* Blue Ambient Orbs */}
-      <div className="absolute top-1/4 -left-48 w-96 h-96 bg-gradient-to-br from-[#3b82f6]/15 via-[#1e3a8a]/10 to-transparent rounded-full blur-[140px] pointer-events-none animate-pulse-glow-blue" />
-      <div className="absolute bottom-1/4 -right-48 w-[500px] h-[500px] bg-gradient-to-tr from-[#2563eb]/15 via-[#172554]/10 to-transparent rounded-full blur-[160px] pointer-events-none animate-pulse-glow-blue" />
+      <div
+        className="absolute top-1/4 -left-48 w-[520px] h-[520px] rounded-full pointer-events-none"
+        style={{
+          background: "radial-gradient(circle, rgba(59, 130, 246, 0.14) 0%, rgba(30, 58, 138, 0.08) 45%, transparent 70%)"
+        }}
+      />
+      <div
+        className="absolute bottom-1/4 -right-48 w-[640px] h-[640px] rounded-full pointer-events-none"
+        style={{
+          background: "radial-gradient(circle, rgba(37, 99, 235, 0.14) 0%, rgba(23, 37, 84, 0.08) 45%, transparent 70%)"
+        }}
+      />
 
       <div className="relative z-10 max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-12">
         {/* SECTION HEADER */}
         <div className="max-w-4xl mx-auto text-center mb-10 sm:mb-16">
           <motion.div
-            initial={{ opacity: 0, y: 20, filter: "blur(8px)" }}
-            whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            transition={{ duration: 0.8 }}
+            transition={{ duration: 0.6 }}
             className="inline-flex items-center gap-2 px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-full bg-white/[0.03] border border-white/10 backdrop-blur-md mb-4 sm:mb-6 shadow-[0_0_20px_rgba(59,130,246,0.15)]"
           >
             <Compass className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#3b82f6] animate-spin-slow" />
@@ -273,20 +192,20 @@ const Journey = () => {
           </motion.div>
 
           <motion.h2
-            initial={{ opacity: 0, y: 30, filter: "blur(10px)" }}
-            whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            initial={{ opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            transition={{ duration: 0.9, delay: 0.1 }}
+            transition={{ duration: 0.7, delay: 0.05 }}
             className="text-3xl xs:text-4xl sm:text-6xl lg:text-7xl font-bold tracking-tight text-white leading-[1.1] mb-4 sm:mb-6 font-playfair"
           >
             My Engineering <span className="animate-gradient-text-blue">Journey</span>
           </motion.h2>
 
           <motion.p
-            initial={{ opacity: 0, y: 30, filter: "blur(10px)" }}
-            whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            initial={{ opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            transition={{ duration: 0.9, delay: 0.2 }}
+            transition={{ duration: 0.7, delay: 0.1 }}
             className="text-sm xs:text-base sm:text-xl text-white/70 max-w-3xl mx-auto leading-relaxed font-sans font-light"
           >
             Every project, internship, achievement, and challenge became another
@@ -344,16 +263,14 @@ const Journey = () => {
                   <motion.div
                     initial={{
                       opacity: 0,
-                      x: isEven ? -30 : 30,
-                      filter: "blur(12px)"
+                      x: isEven ? -30 : 30
                     }}
                     whileInView={{
                       opacity: 1,
-                      x: 0,
-                      filter: "blur(0px)"
+                      x: 0
                     }}
                     viewport={{ once: true }}
-                    transition={{ duration: 0.8, delay: 0.1 }}
+                    transition={{ duration: 0.6, delay: 0.05 }}
                     className={`relative flex flex-col md:flex-row items-center ${isEven ? "md:flex-row" : "md:flex-row-reverse"
                       }`}
                   >
@@ -367,7 +284,7 @@ const Journey = () => {
                     {/* Island Platform Card */}
                     <div className="w-full md:w-[46%] pl-9 xs:pl-12 sm:pl-14 md:pl-0">
                       <TiltIslandCard>
-                        <div className="relative bg-[#09090c]/75 backdrop-blur-2xl border border-white/10 rounded-[22px] sm:rounded-[30px] p-4 xs:p-5 sm:p-8 shadow-[0_25px_60px_rgba(0,0,0,0.8)] hover:border-[#3b82f6]/40 hover:shadow-[0_0_45px_rgba(59,130,246,0.25)] transition-all duration-500 group overflow-hidden">
+                        <div className="relative bg-[#09090c]/85 backdrop-blur-md border border-white/10 rounded-[22px] sm:rounded-[30px] p-4 xs:p-5 sm:p-8 shadow-[0_25px_60px_rgba(0,0,0,0.8)] hover:border-[#3b82f6]/40 hover:shadow-[0_0_45px_rgba(59,130,246,0.25)] transition-all duration-500 group overflow-hidden">
                           {/* Floating Top Reflection Highlight */}
                           <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-white/25 to-transparent" />
                           <div className="absolute -bottom-10 -right-10 w-40 h-40 bg-[#3b82f6]/10 rounded-full blur-2xl pointer-events-none group-hover:bg-[#3b82f6]/20 transition-all duration-700" />

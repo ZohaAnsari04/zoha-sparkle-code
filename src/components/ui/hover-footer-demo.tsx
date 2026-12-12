@@ -146,7 +146,7 @@ function HoverFooter() {
 
       {/* Text hover effect */}
       <div className="lg:flex hidden h-[30rem] -mt-52 -mb-36">
-        <TextHoverEffect text="ZOHA" className="z-50" />
+        <TextHoverEffect text="ZOHA" className="z-10" />
       </div>
 
       <FooterBackgroundGradient />

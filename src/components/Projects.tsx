@@ -1,17 +1,16 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useCallback } from "react";
 import { motion, AnimatePresence, useMotionValue, useSpring, useTransform } from "framer-motion";
 import {
   ExternalLink,
   Sparkles,
   Lock,
-  ArrowUpRight,
   TrendingUp,
   Activity,
   Cpu,
-  Layers,
-  CheckCircle2,
   Filter
 } from "lucide-react";
+import ParticleCanvas from "@/components/ParticleCanvas";
+import { useSpotlight } from "@/hooks/use-spotlight";
 
 import project1 from "@/assets/project1.png";
 import project2 from "@/assets/project2.jpg";
@@ -21,97 +20,7 @@ import jobVerifyImg from "@/assets/jobverify.png";
 import foreseeImg from "@/assets/foresee.png";
 import novaLearnImg from "@/assets/novalearn.png";
 
-// Canvas Floating Particles Backdrop
-const ParticleBackground = () => {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    let animationFrameId: number;
-    let width = (canvas.width = canvas.parentElement?.clientWidth || window.innerWidth);
-    let height = (canvas.height = canvas.parentElement?.clientHeight || window.innerHeight);
-
-    const handleResize = () => {
-      if (!canvas || !canvas.parentElement) return;
-      width = canvas.width = canvas.parentElement.clientWidth;
-      height = canvas.height = canvas.parentElement.clientHeight;
-    };
-
-    window.addEventListener("resize", handleResize);
-
-    const particleCount = 35;
-    const particles: Array<{
-      x: number;
-      y: number;
-      radius: number;
-      vx: number;
-      vy: number;
-      alpha: number;
-      pulse: number;
-      pulseSpeed: number;
-    }> = [];
-
-    for (let i = 0; i < particleCount; i++) {
-      particles.push({
-        x: Math.random() * width,
-        y: Math.random() * height,
-        radius: Math.random() * 1.5 + 0.5,
-        vx: (Math.random() - 0.5) * 0.2,
-        vy: (Math.random() - 0.5) * 0.2,
-        alpha: Math.random() * 0.5 + 0.2,
-        pulse: Math.random() * Math.PI,
-        pulseSpeed: 0.02 + Math.random() * 0.03
-      });
-    }
-
-    const render = () => {
-      ctx.clearRect(0, 0, width, height);
-
-      particles.forEach((p) => {
-        p.x += p.vx;
-        p.y += p.vy;
-        p.pulse += p.pulseSpeed;
-
-        if (p.x < 0) p.x = width;
-        if (p.x > width) p.x = 0;
-        if (p.y < 0) p.y = height;
-        if (p.y > height) p.y = 0;
-
-        const currentAlpha = p.alpha + Math.sin(p.pulse) * 0.2;
-        const clampedAlpha = Math.max(0.1, Math.min(0.8, currentAlpha));
-
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(59, 130, 246, ${clampedAlpha})`;
-        ctx.shadowBlur = 10;
-        ctx.shadowColor = "rgba(59, 130, 246, 0.7)";
-        ctx.fill();
-      });
-
-      animationFrameId = requestAnimationFrame(render);
-    };
-
-    render();
-
-    return () => {
-      window.removeEventListener("resize", handleResize);
-      cancelAnimationFrame(animationFrameId);
-    };
-  }, []);
-
-  return (
-    <canvas
-      ref={canvasRef}
-      className="absolute inset-0 pointer-events-none z-0 w-full h-full opacity-50"
-    />
-  );
-};
-
-// 3D Card Tilt Component with Cursor Spotlight
+// 3D Card Tilt Component with Cursor Spotlight (zero React re-renders on mousemove)
 const TiltProjectCard = ({
   children,
   className = ""
@@ -119,7 +28,7 @@ const TiltProjectCard = ({
   children: React.ReactNode;
   className?: string;
 }) => {
-  const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
+  const cardRef = useRef<HTMLDivElement | null>(null);
   const x = useMotionValue(0);
   const y = useMotionValue(0);
 
@@ -129,29 +38,26 @@ const TiltProjectCard = ({
   const rotateX = useTransform(mouseYSpring, [-0.5, 0.5], ["5deg", "-5deg"]);
   const rotateY = useTransform(mouseXSpring, [-0.5, 0.5], ["-5deg", "5deg"]);
 
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+  const handleMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
-    const width = rect.width;
-    const height = rect.height;
     const mouseX = e.clientX - rect.left;
     const mouseY = e.clientY - rect.top;
 
-    setMousePos({ x: mouseX, y: mouseY });
+    cardRef.current?.style.setProperty("--card-mx", `${mouseX}px`);
+    cardRef.current?.style.setProperty("--card-my", `${mouseY}px`);
 
-    const xPct = mouseX / width - 0.5;
-    const yPct = mouseY / height - 0.5;
+    x.set(mouseX / rect.width - 0.5);
+    y.set(mouseY / rect.height - 0.5);
+  }, [x, y]);
 
-    x.set(xPct);
-    y.set(yPct);
-  };
-
-  const handleMouseLeave = () => {
+  const handleMouseLeave = useCallback(() => {
     x.set(0);
     y.set(0);
-  };
+  }, [x, y]);
 
   return (
     <motion.div
+      ref={cardRef}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
       style={{
@@ -159,13 +65,13 @@ const TiltProjectCard = ({
         rotateX,
         transformStyle: "preserve-3d"
       }}
-      className={`relative group overflow-hidden bg-[#09090c]/75 backdrop-blur-2xl border border-white/10 rounded-[24px] shadow-[0_20px_50px_rgba(0,0,0,0.8),0_0_30px_rgba(59,130,246,0.05)] hover:border-[#3b82f6]/40 hover:shadow-[0_25px_60px_rgba(0,0,0,0.9),0_0_50px_rgba(59,130,246,0.2)] transition-all duration-500 ${className}`}
+      className={`relative group overflow-hidden bg-[#09090c]/85 backdrop-blur-md border border-white/10 rounded-[24px] shadow-[0_20px_50px_rgba(0,0,0,0.8),0_0_30px_rgba(59,130,246,0.05)] hover:border-[#3b82f6]/40 hover:shadow-[0_25px_60px_rgba(0,0,0,0.9),0_0_50px_rgba(59,130,246,0.2)] transition-[border-color,box-shadow] duration-500 ${className}`}
     >
       {/* Mouse Follow Ambient Spotlight */}
       <div
         className="pointer-events-none absolute inset-0 z-10 transition-opacity duration-300 opacity-0 group-hover:opacity-100"
         style={{
-          background: `radial-gradient(450px circle at ${mousePos.x}px ${mousePos.y}px, rgba(59, 130, 246, 0.12), transparent 70%)`
+          background: `radial-gradient(450px circle at var(--card-mx, 50%) var(--card-my, 50%), rgba(59, 130, 246, 0.12), transparent 70%)`
         }}
       />
 
@@ -233,7 +139,7 @@ const TechPill = ({ name }: { name: string }) => {
   return (
     <motion.span
       whileHover={{ scale: 1.05 }}
-      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/[0.04] border border-white/10 text-[11px] font-medium text-white/80 hover:text-white hover:border-[#3b82f6]/50 hover:bg-[#3b82f6]/10 hover:shadow-[0_0_12px_rgba(59,130,246,0.25)] transition-all duration-300 backdrop-blur-md"
+      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/[0.04] border border-white/10 text-[11px] font-medium text-white/80 hover:text-white hover:border-[#3b82f6]/50 hover:bg-[#3b82f6]/10 hover:shadow-[0_0_12px_rgba(59,130,246,0.25)] transition-colors duration-300"
     >
       <span className="w-1 h-1 rounded-full bg-[#3b82f6]" />
       {name}
@@ -243,19 +149,7 @@ const TechPill = ({ name }: { name: string }) => {
 
 const Projects = () => {
   const [activeFilter, setActiveFilter] = useState("All");
-  const sectionRef = useRef<HTMLElement | null>(null);
-
-  // Mouse spotlight tracking
-  const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
-
-  const handleMouseMove = (e: React.MouseEvent<HTMLElement>) => {
-    if (!sectionRef.current) return;
-    const rect = sectionRef.current.getBoundingClientRect();
-    setMousePos({
-      x: e.clientX - rect.left,
-      y: e.clientY - rect.top
-    });
-  };
+  const { containerRef: sectionRef, handleMouseMove } = useSpotlight<HTMLElement>();
 
   const filterChips = ["All", "AI", "Frontend", "Machine Learning"];
 
@@ -365,31 +259,41 @@ const Projects = () => {
       className="relative py-12 sm:py-16 lg:py-20 bg-gradient-to-br from-blue-950/20 via-background to-blue-900/10 dark:from-transparent dark:via-transparent dark:to-transparent overflow-hidden selection:bg-[#3b82f6]/30 selection:text-white"
     >
       {/* Background Ambient Lighting & Particles */}
-      <ParticleBackground />
+      <ParticleCanvas count={24} />
 
       {/* Grid Pattern Background matching AI Creative Studio */}
       <div className="absolute inset-0 bg-[linear-gradient(to_right,#8080800a_1px,transparent_1px),linear-gradient(to_bottom,#8080800a_1px,transparent_1px)] bg-[size:24px_24px] pointer-events-none" />
 
       {/* Dynamic Mouse Spotlight Floor */}
       <div
-        className="pointer-events-none absolute inset-0 z-0 transition-opacity duration-300 opacity-60"
+        className="pointer-events-none absolute inset-0 z-0 opacity-60"
         style={{
-          background: `radial-gradient(650px circle at ${mousePos.x}px ${mousePos.y}px, rgba(59, 130, 246, 0.12), transparent 75%)`
+          background: `radial-gradient(650px circle at var(--spotlight-x, 50%) var(--spotlight-y, 50%), rgba(59, 130, 246, 0.12), transparent 75%)`
         }}
       />
 
       {/* Blue Ambient Glow Orbs */}
-      <div className="absolute top-1/3 -left-48 w-96 h-96 bg-gradient-to-br from-[#3b82f6]/15 via-[#1e3a8a]/10 to-transparent rounded-full blur-[140px] pointer-events-none animate-pulse-glow-blue" />
-      <div className="absolute bottom-1/4 -right-48 w-[500px] h-[500px] bg-gradient-to-tr from-[#2563eb]/15 via-[#172554]/10 to-transparent rounded-full blur-[160px] pointer-events-none animate-pulse-glow-blue" />
+      <div
+        className="absolute top-1/3 -left-48 w-[520px] h-[520px] rounded-full pointer-events-none"
+        style={{
+          background: "radial-gradient(circle, rgba(59, 130, 246, 0.14) 0%, rgba(30, 58, 138, 0.08) 45%, transparent 70%)"
+        }}
+      />
+      <div
+        className="absolute bottom-1/4 -right-48 w-[640px] h-[640px] rounded-full pointer-events-none"
+        style={{
+          background: "radial-gradient(circle, rgba(37, 99, 235, 0.14) 0%, rgba(23, 37, 84, 0.08) 45%, transparent 70%)"
+        }}
+      />
 
       <div className="relative z-10 max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-12">
         {/* SECTION HEADER */}
         <div className="max-w-4xl mx-auto text-center mb-12 sm:mb-16">
           <motion.div
-            initial={{ opacity: 0, y: 20, filter: "blur(8px)" }}
-            whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            transition={{ duration: 0.8 }}
+            transition={{ duration: 0.6 }}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/[0.03] border border-white/10 backdrop-blur-md mb-6 shadow-[0_0_20px_rgba(59,130,246,0.15)]"
           >
             <Sparkles className="w-4 h-4 text-[#3b82f6] animate-pulse" />
@@ -399,20 +303,20 @@ const Projects = () => {
           </motion.div>
 
           <motion.h2
-            initial={{ opacity: 0, y: 30, filter: "blur(10px)" }}
-            whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            initial={{ opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            transition={{ duration: 0.9, delay: 0.1 }}
+            transition={{ duration: 0.7, delay: 0.05 }}
             className="text-3xl xs:text-4xl sm:text-6xl lg:text-7xl font-bold tracking-tight text-white leading-[1.1] mb-4 sm:mb-6 font-playfair"
           >
             Featured <span className="animate-gradient-text-blue">Projects</span>
           </motion.h2>
 
           <motion.p
-            initial={{ opacity: 0, y: 30, filter: "blur(10px)" }}
-            whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            initial={{ opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            transition={{ duration: 0.9, delay: 0.2 }}
+            transition={{ duration: 0.7, delay: 0.1 }}
             className="text-sm xs:text-base sm:text-xl text-white/70 max-w-2xl mx-auto leading-relaxed font-sans font-light"
           >
             A curated collection of products I've designed and built using modern technologies.
@@ -421,10 +325,10 @@ const Projects = () => {
 
         {/* ANIMATED FILTER CHIPS */}
         <motion.div
-          initial={{ opacity: 0, y: 20, filter: "blur(8px)" }}
-          whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          transition={{ duration: 0.8, delay: 0.25 }}
+          transition={{ duration: 0.6, delay: 0.15 }}
           className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2.5 mb-10 sm:mb-14 max-w-3xl mx-auto px-2"
         >
           {filterChips.map((chip) => {
@@ -462,10 +366,10 @@ const Projects = () => {
             {showFeatured && (
               <motion.div
                 layout
-                initial={{ opacity: 0, scale: 0.95, filter: "blur(10px)" }}
-                animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
-                exit={{ opacity: 0, scale: 0.95, filter: "blur(10px)" }}
-                transition={{ duration: 0.5 }}
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                transition={{ duration: 0.35 }}
                 className="lg:col-span-2 min-h-[380px] max-h-[440px]"
               >
                 <TiltProjectCard className="h-full">
@@ -555,10 +459,10 @@ const Projects = () => {
               <motion.div
                 layout
                 key={project.id}
-                initial={{ opacity: 0, scale: 0.95, filter: "blur(10px)" }}
-                animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
-                exit={{ opacity: 0, scale: 0.95, filter: "blur(10px)" }}
-                transition={{ duration: 0.5 }}
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                transition={{ duration: 0.35 }}
                 className="h-[380px] max-h-[420px]"
               >
                 <TiltProjectCard className="h-full">

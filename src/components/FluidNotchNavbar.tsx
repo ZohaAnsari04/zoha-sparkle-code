@@ -31,16 +31,15 @@ const RESUME_URL = "https://acrobat.adobe.com/id/urn:aaid:sc:AP:33fe1638-23fb-4e
 
 const FluidNotchNavbar = () => {
   const [activeTab, setActiveTab] = useState("home");
-  const [scrolled, setScrolled] = useState(false);
 
-  // Active section observer on scroll
+  // Active section observer on scroll (rAF-throttled passive listener)
   useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 40);
+    const sections = ["journey", "projects", "ai-showcase", "achievements", "contact"];
+    let rafId = 0;
 
-      const sections = ["journey", "projects", "ai-showcase", "achievements", "contact"];
+    const updateActiveTab = () => {
+      rafId = 0;
       const scrollPosition = window.scrollY + 250;
-
       let currentSection = "home";
 
       for (const sectionId of sections) {
@@ -55,11 +54,21 @@ const FluidNotchNavbar = () => {
         }
       }
 
-      setActiveTab(currentSection);
+      setActiveTab((prev) => (prev === currentSection ? prev : currentSection));
     };
 
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
+    const handleScroll = () => {
+      if (!rafId) {
+        rafId = requestAnimationFrame(updateActiveTab);
+      }
+    };
+
+    updateActiveTab();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
   }, []);
 
   const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string, id: string) => {
@@ -83,7 +92,7 @@ const FluidNotchNavbar = () => {
         <a
           href="#"
           onClick={(e) => handleNavClick(e, "#", "home")}
-          className="pointer-events-auto flex items-center gap-1.5 sm:gap-2.5 px-2.5 sm:px-4 py-1.5 sm:py-2.5 rounded-full bg-[#09090c]/85 backdrop-blur-2xl border border-[#3b82f6]/30 shadow-[0_0_15px_rgba(59,130,246,0.15)] text-white font-playfair group hover:border-[#3b82f6]/60 hover:shadow-[0_0_20px_rgba(59,130,246,0.3)] transition-all duration-300 flex-shrink-0"
+          className="pointer-events-auto flex items-center gap-1.5 sm:gap-2.5 px-2.5 sm:px-4 py-1.5 sm:py-2.5 rounded-full bg-[#09090c]/85 backdrop-blur-md border border-[#3b82f6]/30 shadow-[0_0_15px_rgba(59,130,246,0.15)] text-white font-playfair group hover:border-[#3b82f6]/60 hover:shadow-[0_0_20px_rgba(59,130,246,0.3)] transition-all duration-300 flex-shrink-0"
         >
           <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-gradient-to-tr from-[#3b82f6] to-[#60a5fa] flex items-center justify-center text-white text-[11px] sm:text-xs font-black shadow-[0_0_15px_rgba(59,130,246,0.5)] group-hover:scale-110 transition-transform">
             Z
@@ -94,7 +103,7 @@ const FluidNotchNavbar = () => {
         </a>
 
         {/* FLOATING FLUID NOTCH TAB NAVBAR (Center Top) */}
-        <nav className="pointer-events-auto relative bg-[#09090c]/90 backdrop-blur-2xl border border-[#3b82f6]/30 rounded-full px-1.5 sm:px-3 py-1.5 sm:py-2 shadow-[0_0_25px_rgba(59,130,246,0.25),0_20px_50px_rgba(0,0,0,0.9)] hover:shadow-[0_0_35px_rgba(59,130,246,0.4),0_20px_50px_rgba(0,0,0,0.9)] hover:border-[#3b82f6]/60 transition-all duration-500 flex items-center gap-0.5 sm:gap-2 max-w-[calc(100vw-110px)] sm:max-w-none scrollbar-none overflow-visible">
+        <nav className="pointer-events-auto relative bg-[#09090c]/90 backdrop-blur-md border border-[#3b82f6]/30 rounded-full px-1.5 sm:px-3 py-1.5 sm:py-2 shadow-[0_0_25px_rgba(59,130,246,0.25),0_20px_50px_rgba(0,0,0,0.9)] hover:shadow-[0_0_35px_rgba(59,130,246,0.4),0_20px_50px_rgba(0,0,0,0.9)] hover:border-[#3b82f6]/60 transition-all duration-500 flex items-center gap-0.5 sm:gap-2 max-w-[calc(100vw-110px)] sm:max-w-none scrollbar-none overflow-visible">
           {/* Glowing Edge Gradient Ring */}
           <div className="absolute -inset-[1px] rounded-full bg-gradient-to-r from-[#3b82f6]/40 via-transparent to-[#3b82f6]/40 opacity-70 pointer-events-none blur-[1px]" />
           {navItems.map((item) => {
@@ -161,7 +170,7 @@ const FluidNotchNavbar = () => {
           href={RESUME_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="pointer-events-auto inline-flex items-center gap-2 px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-full bg-[#09090c]/90 backdrop-blur-2xl border border-[#3b82f6]/40 text-xs sm:text-sm font-bold text-white shadow-[0_0_20px_rgba(59,130,246,0.25)] hover:text-white hover:border-[#3b82f6]/80 hover:bg-[#3b82f6]/20 hover:shadow-[0_0_30px_rgba(59,130,246,0.45)] hover:scale-105 transition-all duration-300 flex-shrink-0"
+          className="pointer-events-auto inline-flex items-center gap-2 px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-full bg-[#09090c]/90 backdrop-blur-md border border-[#3b82f6]/40 text-xs sm:text-sm font-bold text-white shadow-[0_0_20px_rgba(59,130,246,0.25)] hover:text-white hover:border-[#3b82f6]/80 hover:bg-[#3b82f6]/20 hover:shadow-[0_0_30px_rgba(59,130,246,0.45)] hover:scale-105 transition-all duration-300 flex-shrink-0"
         >
           <FileText className="w-4 h-4 text-[#3b82f6]" />
           <span>Resume</span>

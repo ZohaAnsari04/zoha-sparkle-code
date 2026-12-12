@@ -242,15 +242,15 @@ const Lightfall = ({
         const container = containerRef.current;
         if (!container) return;
 
-        // Cap DPR to 1.15 on desktop and 0.75 on mobile to optimize shader pixels and performance
+        // Cap DPR to 0.85 on desktop and 0.6 on mobile to optimize shader pixels and performance
         const targetDpr = dpr ?? (typeof window !== "undefined" 
-            ? (window.innerWidth < 768 ? 0.75 : Math.min(window.devicePixelRatio || 1, 1.15))
+            ? (window.innerWidth < 768 ? 0.6 : Math.min(window.devicePixelRatio || 1, 0.85))
             : 1);
 
         const renderer = new Renderer({
             dpr: targetDpr,
             alpha: true,
-            antialias: true
+            antialias: false
         });
         rendererRef.current = renderer;
         const gl = renderer.gl;
@@ -311,13 +311,38 @@ const Lightfall = ({
         const ro = new ResizeObserver(resize);
         ro.observe(container);
 
-        // IntersectionObserver to pause loop when shader is out of view
+        // IntersectionObserver & visibilitychange to completely stop loop when out of view or hidden
         let isVisible = true;
+        let isTabVisible = document.visibilityState !== "hidden";
+
+        const startLoop = () => {
+            if (!rafRef.current && isVisible && isTabVisible && !paused) {
+                lastTimeRef.current = 0;
+                rafRef.current = requestAnimationFrame(loop);
+            }
+        };
+
+        const stopLoop = () => {
+            if (rafRef.current) {
+                cancelAnimationFrame(rafRef.current);
+                rafRef.current = null;
+            }
+        };
+
         const io = new IntersectionObserver((entries) => {
             const entry = entries[0];
             isVisible = entry.isIntersecting;
+            if (isVisible) startLoop();
+            else stopLoop();
         }, { threshold: 0.01 });
         io.observe(container);
+
+        const onVisChange = () => {
+            isTabVisible = document.visibilityState !== "hidden";
+            if (isTabVisible) startLoop();
+            else stopLoop();
+        };
+        document.addEventListener("visibilitychange", onVisChange);
 
         const onPointerMove = (e: PointerEvent) => {
             const rect = canvas.getBoundingClientRect();
@@ -334,8 +359,11 @@ const Lightfall = ({
         }
 
         const loop = (t: number) => {
+            if (!isVisible || !isTabVisible || paused) {
+                rafRef.current = null;
+                return;
+            }
             rafRef.current = requestAnimationFrame(loop);
-            if (!isVisible) return; // Skip rendering when out of viewport
 
             uniforms.iTime.value = t * 0.001;
             if (mouseDampening > 0) {
@@ -352,7 +380,7 @@ const Lightfall = ({
             } else {
                 lastTimeRef.current = t;
             }
-            if (!paused && programRef.current && meshRef.current) {
+            if (programRef.current && meshRef.current) {
                 try {
                     renderer.render({ scene: meshRef.current });
                 } catch (err) {
@@ -360,10 +388,11 @@ const Lightfall = ({
                 }
             }
         };
-        rafRef.current = requestAnimationFrame(loop);
+        startLoop();
 
         return () => {
-            if (rafRef.current) cancelAnimationFrame(rafRef.current);
+            stopLoop();
+            document.removeEventListener("visibilitychange", onVisChange);
             if (mouseInteraction) canvas.removeEventListener("pointermove", onPointerMove);
             ro.disconnect();
             io.disconnect();

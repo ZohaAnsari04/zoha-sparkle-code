@@ -67,10 +67,18 @@ const ClickSpark = ({
         [easing]
     );
 
+    const resolvedColorRef = useRef<string>(sparkColor);
+
     // Memoize drawing parameters to prevent recreating draw loop functions unnecessarily
     const drawParams = useRef({ sparkColor, sparkSize, sparkRadius, duration, easing, extraScale });
     useEffect(() => {
         drawParams.current = { sparkColor, sparkSize, sparkRadius, duration, easing, extraScale };
+        if (sparkColor.startsWith("var(")) {
+            const varName = sparkColor.slice(4, -1);
+            resolvedColorRef.current = getComputedStyle(document.documentElement).getPropertyValue(varName).trim() || "#fff";
+        } else {
+            resolvedColorRef.current = sparkColor;
+        }
     }, [sparkColor, sparkSize, sparkRadius, duration, easing, extraScale]);
 
     const draw = useCallback((timestamp: number) => {
@@ -104,12 +112,7 @@ const ClickSpark = ({
             const x2 = spark.x + (distance + lineLength) * Math.cos(spark.angle);
             const y2 = spark.y + (distance + lineLength) * Math.sin(spark.angle);
 
-            let resolvedColor = params.sparkColor;
-            if (params.sparkColor.startsWith("var(")) {
-                const varName = params.sparkColor.slice(4, -1);
-                resolvedColor = getComputedStyle(document.documentElement).getPropertyValue(varName).trim() || "#fff";
-            }
-            ctx.strokeStyle = resolvedColor;
+            ctx.strokeStyle = resolvedColorRef.current;
             ctx.lineWidth = 2;
             ctx.beginPath();
             ctx.moveTo(x1, y1);
@@ -131,6 +134,12 @@ const ClickSpark = ({
         const handleClick = (e: MouseEvent) => {
             const canvas = canvasRef.current;
             if (!canvas) return;
+
+            const currentSparkColor = drawParams.current.sparkColor;
+            if (currentSparkColor.startsWith("var(")) {
+                const varName = currentSparkColor.slice(4, -1);
+                resolvedColorRef.current = getComputedStyle(document.documentElement).getPropertyValue(varName).trim() || "#fff";
+            }
 
             const x = e.clientX;
             const y = e.clientY;

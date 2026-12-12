@@ -105,9 +105,9 @@ const SplitText = ({
                     },
                     onComplete: () => {
                         animationCompletedRef.current = true;
+                        gsap.set(targets, { clearProps: "willChange" });
                         onCompleteRef.current?.();
                     },
-                    willChange: "transform, opacity",
                     force3D: true
                 }
             );
@@ -147,7 +147,6 @@ const SplitText = ({
                 <span
                     key={wIdx}
                     className={`split-word inline-block ${isGradient ? "gradient-text" : ""}`}
-                    style={{ willChange: "transform, opacity" }}
                 >
                     {word}&nbsp;
                 </span>
@@ -159,13 +158,12 @@ const SplitText = ({
                 <span
                     key={wIdx}
                     className="split-word inline-block"
-                    style={{ willChange: "transform, opacity", whiteSpace: "nowrap" }}
+                    style={{ whiteSpace: "nowrap" }}
                 >
                     {word.split("").map((char, cIdx) => (
                         <span
                             key={cIdx}
                             className={`split-char inline-block ${isGradient ? "gradient-text" : ""}`}
-                            style={{ willChange: "transform, opacity" }}
                         >
                             {char}
                         </span>
@@ -181,7 +179,6 @@ const SplitText = ({
                 key={cIdx}
                 className={`split-char inline-block ${isGradient ? "gradient-text" : ""}`}
                 style={{
-                    willChange: "transform, opacity",
                     whiteSpace: char === " " ? "pre" : "normal"
                 }}
             >
@@ -201,8 +198,7 @@ const SplitText = ({
                 overflow: "hidden",
                 display: "inline-block",
                 whiteSpace: "normal",
-                wordWrap: "break-word",
-                willChange: "transform, opacity"
+                wordWrap: "break-word"
             }}
         >
             {renderContent()}

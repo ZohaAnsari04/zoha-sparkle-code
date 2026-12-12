@@ -1,5 +1,5 @@
-import { useState, useRef, useEffect } from "react";
-import { motion, AnimatePresence, useMotionValue, useSpring, useTransform } from "framer-motion";
+import { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Award,
   Trophy,
@@ -17,6 +17,8 @@ import {
   Library,
   BookMarked
 } from "lucide-react";
+import ParticleCanvas from "@/components/ParticleCanvas";
+import { useSpotlight } from "@/hooks/use-spotlight";
 
 // Certificate Image Imports
 import cert1 from "@/assets/certificates/cert1.jpg";
@@ -41,96 +43,6 @@ import cert19 from "@/assets/certificates/cert19_fixed.png";
 import cert20 from "@/assets/certificates/cert20.jpg";
 import cert21 from "@/assets/certificates/cert21.jpg";
 import cert22 from "@/assets/certificates/cert22_fixed.jpg";
-
-// Canvas Floating Dust Particles Component
-const ParticleBackground = () => {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    let animationFrameId: number;
-    let width = (canvas.width = canvas.parentElement?.clientWidth || window.innerWidth);
-    let height = (canvas.height = canvas.parentElement?.clientHeight || window.innerHeight);
-
-    const handleResize = () => {
-      if (!canvas || !canvas.parentElement) return;
-      width = canvas.width = canvas.parentElement.clientWidth;
-      height = canvas.height = canvas.parentElement.clientHeight;
-    };
-
-    window.addEventListener("resize", handleResize);
-
-    const particleCount = 40;
-    const particles: Array<{
-      x: number;
-      y: number;
-      radius: number;
-      vx: number;
-      vy: number;
-      alpha: number;
-      pulse: number;
-      pulseSpeed: number;
-    }> = [];
-
-    for (let i = 0; i < particleCount; i++) {
-      particles.push({
-        x: Math.random() * width,
-        y: Math.random() * height,
-        radius: Math.random() * 1.5 + 0.5,
-        vx: (Math.random() - 0.5) * 0.2,
-        vy: (Math.random() - 0.5) * 0.2,
-        alpha: Math.random() * 0.5 + 0.2,
-        pulse: Math.random() * Math.PI,
-        pulseSpeed: 0.02 + Math.random() * 0.03
-      });
-    }
-
-    const render = () => {
-      ctx.clearRect(0, 0, width, height);
-
-      particles.forEach((p) => {
-        p.x += p.vx;
-        p.y += p.vy;
-        p.pulse += p.pulseSpeed;
-
-        if (p.x < 0) p.x = width;
-        if (p.x > width) p.x = 0;
-        if (p.y < 0) p.y = height;
-        if (p.y > height) p.y = 0;
-
-        const currentAlpha = p.alpha + Math.sin(p.pulse) * 0.2;
-        const clampedAlpha = Math.max(0.1, Math.min(0.8, currentAlpha));
-
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(59, 130, 246, ${clampedAlpha})`;
-        ctx.shadowBlur = 10;
-        ctx.shadowColor = "rgba(59, 130, 246, 0.7)";
-        ctx.fill();
-      });
-
-      animationFrameId = requestAnimationFrame(render);
-    };
-
-    render();
-
-    return () => {
-      window.removeEventListener("resize", handleResize);
-      cancelAnimationFrame(animationFrameId);
-    };
-  }, []);
-
-  return (
-    <canvas
-      ref={canvasRef}
-      className="absolute inset-0 pointer-events-none z-0 w-full h-full opacity-50"
-    />
-  );
-};
 
 // Bookshelf Book Spine Component
 interface BookData {
@@ -213,19 +125,7 @@ const BookSpine = ({
 const Achievements = () => {
   const [selectedBook, setSelectedBook] = useState<BookData | null>(null);
   const [activeFilter, setActiveFilter] = useState("All");
-  const sectionRef = useRef<HTMLElement | null>(null);
-
-  // Mouse spotlight tracking
-  const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
-
-  const handleMouseMove = (e: React.MouseEvent<HTMLElement>) => {
-    if (!sectionRef.current) return;
-    const rect = sectionRef.current.getBoundingClientRect();
-    setMousePos({
-      x: e.clientX - rect.left,
-      y: e.clientY - rect.top
-    });
-  };
+  const { containerRef: sectionRef, handleMouseMove } = useSpotlight<HTMLElement>();
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -374,31 +274,41 @@ const Achievements = () => {
       className="relative py-12 sm:py-16 lg:py-20 bg-gradient-to-br from-blue-950/20 via-background to-blue-900/10 dark:from-transparent dark:via-transparent dark:to-transparent overflow-hidden selection:bg-[#3b82f6]/30 selection:text-white"
     >
       {/* Background Dust Particles */}
-      <ParticleBackground />
+      <ParticleCanvas count={26} />
 
       {/* Grid Pattern Background matching AI Creative Studio */}
       <div className="absolute inset-0 bg-[linear-gradient(to_right,#8080800a_1px,transparent_1px),linear-gradient(to_bottom,#8080800a_1px,transparent_1px)] bg-[size:24px_24px] pointer-events-none" />
 
       {/* Mouse Follow Ambient Spotlight */}
       <div
-        className="pointer-events-none absolute inset-0 z-0 transition-opacity duration-300 opacity-60"
+        className="pointer-events-none absolute inset-0 z-0 opacity-60"
         style={{
-          background: `radial-gradient(650px circle at ${mousePos.x}px ${mousePos.y}px, rgba(59, 130, 246, 0.12), transparent 75%)`
+          background: `radial-gradient(650px circle at var(--spotlight-x, 50%) var(--spotlight-y, 50%), rgba(59, 130, 246, 0.12), transparent 75%)`
         }}
       />
 
       {/* Blue Ambient Radial Orbs */}
-      <div className="absolute top-1/4 -left-48 w-96 h-96 bg-gradient-to-br from-[#3b82f6]/15 via-[#1e3a8a]/10 to-transparent rounded-full blur-[140px] pointer-events-none animate-pulse-glow-blue" />
-      <div className="absolute bottom-1/4 -right-48 w-[500px] h-[500px] bg-gradient-to-tr from-[#2563eb]/15 via-[#172554]/10 to-transparent rounded-full blur-[160px] pointer-events-none animate-pulse-glow-blue" />
+      <div
+        className="absolute top-1/4 -left-48 w-[520px] h-[520px] rounded-full pointer-events-none"
+        style={{
+          background: "radial-gradient(circle, rgba(59, 130, 246, 0.14) 0%, rgba(30, 58, 138, 0.08) 45%, transparent 70%)"
+        }}
+      />
+      <div
+        className="absolute bottom-1/4 -right-48 w-[640px] h-[640px] rounded-full pointer-events-none"
+        style={{
+          background: "radial-gradient(circle, rgba(37, 99, 235, 0.14) 0%, rgba(23, 37, 84, 0.08) 45%, transparent 70%)"
+        }}
+      />
 
       <div className="relative z-10 max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-12">
         {/* SECTION HEADER */}
         <div className="max-w-4xl mx-auto text-center mb-10 sm:mb-16">
           <motion.div
-            initial={{ opacity: 0, y: 20, filter: "blur(8px)" }}
-            whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            transition={{ duration: 0.8 }}
+            transition={{ duration: 0.6 }}
             className="inline-flex items-center gap-2 px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-full bg-white/[0.03] border border-white/10 backdrop-blur-md mb-4 sm:mb-6 shadow-[0_0_20px_rgba(59,130,246,0.15)]"
           >
             <Library className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#3b82f6] animate-pulse" />
@@ -408,20 +318,20 @@ const Achievements = () => {
           </motion.div>
 
           <motion.h2
-            initial={{ opacity: 0, y: 30, filter: "blur(10px)" }}
-            whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            initial={{ opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            transition={{ duration: 0.9, delay: 0.1 }}
+            transition={{ duration: 0.7, delay: 0.05 }}
             className="text-3xl xs:text-4xl sm:text-6xl lg:text-7xl font-bold tracking-tight text-white leading-[1.1] mb-4 sm:mb-6 font-playfair"
           >
             Knowledge <span className="animate-gradient-text-blue">Library</span>
           </motion.h2>
 
           <motion.p
-            initial={{ opacity: 0, y: 30, filter: "blur(10px)" }}
-            whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            initial={{ opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            transition={{ duration: 0.9, delay: 0.2 }}
+            transition={{ duration: 0.7, delay: 0.1 }}
             className="text-sm xs:text-base sm:text-xl text-white/70 max-w-2xl mx-auto leading-relaxed font-sans font-light"
           >
             Every certificate represents another chapter in my journey as a software engineer.
@@ -430,10 +340,10 @@ const Achievements = () => {
 
         {/* ELEGANT CATEGORY CHIPS */}
         <motion.div
-          initial={{ opacity: 0, y: 20, filter: "blur(8px)" }}
-          whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          transition={{ duration: 0.8, delay: 0.25 }}
+          transition={{ duration: 0.6, delay: 0.15 }}
           className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2.5 mb-10 sm:mb-14 max-w-3xl mx-auto px-2"
         >
           {filterChips.map((chip) => {

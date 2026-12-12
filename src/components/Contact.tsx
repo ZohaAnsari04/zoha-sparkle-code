@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState } from "react";
 import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
 import {
   Send,
@@ -9,104 +9,14 @@ import {
   Github,
   Linkedin,
   Instagram,
-  Youtube,
   Twitter,
   Globe,
   Briefcase
 } from "lucide-react";
 import { toast } from "sonner";
 import avatarImage from "@/assets/avatar.png";
-
-// Interactive Particle Background Canvas Component
-const ParticleBackground = () => {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    let animationFrameId: number;
-    let width = (canvas.width = canvas.parentElement?.clientWidth || window.innerWidth);
-    let height = (canvas.height = canvas.parentElement?.clientHeight || window.innerHeight);
-
-    const handleResize = () => {
-      if (!canvas || !canvas.parentElement) return;
-      width = canvas.width = canvas.parentElement.clientWidth;
-      height = canvas.height = canvas.parentElement.clientHeight;
-    };
-
-    window.addEventListener("resize", handleResize);
-
-    // Particle setup
-    const particleCount = 45;
-    const particles: Array<{
-      x: number;
-      y: number;
-      radius: number;
-      vx: number;
-      vy: number;
-      alpha: number;
-      pulse: number;
-      pulseSpeed: number;
-    }> = [];
-
-    for (let i = 0; i < particleCount; i++) {
-      particles.push({
-        x: Math.random() * width,
-        y: Math.random() * height,
-        radius: Math.random() * 1.8 + 0.6,
-        vx: (Math.random() - 0.5) * 0.3,
-        vy: (Math.random() - 0.5) * 0.3,
-        alpha: Math.random() * 0.5 + 0.2,
-        pulse: Math.random() * Math.PI,
-        pulseSpeed: 0.02 + Math.random() * 0.03
-      });
-    }
-
-    const render = () => {
-      ctx.clearRect(0, 0, width, height);
-
-      particles.forEach((p) => {
-        p.x += p.vx;
-        p.y += p.vy;
-        p.pulse += p.pulseSpeed;
-
-        if (p.x < 0) p.x = width;
-        if (p.x > width) p.x = 0;
-        if (p.y < 0) p.y = height;
-        if (p.y > height) p.y = 0;
-
-        const currentAlpha = p.alpha + Math.sin(p.pulse) * 0.2;
-        const clampedAlpha = Math.max(0.1, Math.min(0.8, currentAlpha));
-
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(59, 130, 246, ${clampedAlpha})`;
-        ctx.shadowBlur = 12;
-        ctx.shadowColor = "rgba(59, 130, 246, 0.8)";
-        ctx.fill();
-      });
-
-      animationFrameId = requestAnimationFrame(render);
-    };
-
-    render();
-
-    return () => {
-      window.removeEventListener("resize", handleResize);
-      cancelAnimationFrame(animationFrameId);
-    };
-  }, []);
-
-  return (
-    <canvas
-      ref={canvasRef}
-      className="absolute inset-0 pointer-events-none z-0 w-full h-full opacity-60"
-    />
-  );
-};
+import ParticleCanvas from "@/components/ParticleCanvas";
+import { useSpotlight } from "@/hooks/use-spotlight";
 
 // 3D Card Tilt Hook / Component
 const TiltCard = ({
@@ -266,18 +176,8 @@ const Contact = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
 
-  // Ambient mouse position tracking
-  const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
-  const sectionRef = useRef<HTMLElement | null>(null);
-
-  const handleMouseMove = (e: React.MouseEvent<HTMLElement>) => {
-    if (!sectionRef.current) return;
-    const rect = sectionRef.current.getBoundingClientRect();
-    setMousePos({
-      x: e.clientX - rect.left,
-      y: e.clientY - rect.top
-    });
-  };
+  // Ambient mouse position tracking (zero React re-renders)
+  const { containerRef: sectionRef, handleMouseMove } = useSpotlight<HTMLElement>();
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
@@ -367,31 +267,41 @@ const Contact = () => {
       className="relative py-12 sm:py-16 lg:py-20 bg-gradient-to-br from-blue-950/20 via-background to-blue-900/10 dark:from-transparent dark:via-transparent dark:to-transparent overflow-hidden selection:bg-[#3b82f6]/30 selection:text-white"
     >
       {/* Background Ambient Lighting & Effects */}
-      <ParticleBackground />
+      <ParticleCanvas count={28} maxRadius={1.8} speed={0.3} className="absolute inset-0 pointer-events-none z-0 w-full h-full opacity-60" />
 
       {/* Grid Pattern Background matching AI Creative Studio */}
       <div className="absolute inset-0 bg-[linear-gradient(to_right,#8080800a_1px,transparent_1px),linear-gradient(to_bottom,#8080800a_1px,transparent_1px)] bg-[size:24px_24px] pointer-events-none" />
 
       {/* Mouse Follow Ambient Radial Light */}
       <div
-        className="pointer-events-none absolute inset-0 z-0 transition-opacity duration-300 opacity-60"
+        className="pointer-events-none absolute inset-0 z-0 opacity-60"
         style={{
-          background: `radial-gradient(650px circle at ${mousePos.x}px ${mousePos.y}px, rgba(59, 130, 246, 0.12), transparent 75%)`
+          background: `radial-gradient(650px circle at var(--spotlight-x, 50%) var(--spotlight-y, 50%), rgba(59, 130, 246, 0.12), transparent 75%)`
         }}
       />
 
       {/* Ambient Blue Radial Orbs */}
-      <div className="absolute top-1/4 -left-48 w-96 h-96 bg-gradient-to-br from-[#3b82f6]/20 via-[#1e3a8a]/15 to-transparent rounded-full blur-[140px] pointer-events-none animate-pulse-glow-blue" />
-      <div className="absolute bottom-10 -right-48 w-[500px] h-[500px] bg-gradient-to-tr from-[#2563eb]/20 via-[#172554]/20 to-transparent rounded-full blur-[160px] pointer-events-none animate-pulse-glow-blue" />
+      <div
+        className="absolute top-1/4 -left-48 w-[520px] h-[520px] rounded-full pointer-events-none"
+        style={{
+          background: "radial-gradient(circle, rgba(59, 130, 246, 0.18) 0%, rgba(30, 58, 138, 0.1) 45%, transparent 70%)"
+        }}
+      />
+      <div
+        className="absolute bottom-10 -right-48 w-[640px] h-[640px] rounded-full pointer-events-none"
+        style={{
+          background: "radial-gradient(circle, rgba(37, 99, 235, 0.18) 0%, rgba(23, 37, 84, 0.12) 45%, transparent 70%)"
+        }}
+      />
 
       <div className="relative z-10 max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-12">
         {/* SECTION HEADER */}
         <div className="max-w-4xl mx-auto text-center mb-16 sm:mb-20">
           <motion.div
-            initial={{ opacity: 0, y: 20, filter: "blur(8px)" }}
-            whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            transition={{ duration: 0.8 }}
+            transition={{ duration: 0.6 }}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/[0.03] border border-white/10 backdrop-blur-md mb-6 shadow-[0_0_20px_rgba(59,130,246,0.15)]"
           >
             <Sparkles className="w-4 h-4 text-[#3b82f6] animate-pulse" />
@@ -401,10 +311,10 @@ const Contact = () => {
           </motion.div>
 
           <motion.h2
-            initial={{ opacity: 0, y: 30, filter: "blur(10px)" }}
-            whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            initial={{ opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            transition={{ duration: 0.9, delay: 0.1 }}
+            transition={{ duration: 0.7, delay: 0.05 }}
             className="text-3xl xs:text-4xl sm:text-6xl lg:text-7xl font-bold tracking-tight text-white leading-[1.1] mb-4 sm:mb-6 font-playfair"
           >
             Let's Build Something{" "}
@@ -413,10 +323,10 @@ const Contact = () => {
           </motion.h2>
 
           <motion.p
-            initial={{ opacity: 0, y: 30, filter: "blur(10px)" }}
-            whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            initial={{ opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            transition={{ duration: 0.9, delay: 0.2 }}
+            transition={{ duration: 0.7, delay: 0.1 }}
             className="text-sm xs:text-base sm:text-xl text-white/70 max-w-3xl mx-auto leading-relaxed font-sans font-light"
           >
             I enjoy building products that solve real problems, create meaningful
@@ -429,14 +339,14 @@ const Contact = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
           {/* LEFT SIDE (7 COLUMNS): FLOATING GLASS CONTACT FORM */}
           <motion.div
-            initial={{ opacity: 0, x: -40, filter: "blur(10px)" }}
-            whileInView={{ opacity: 1, x: 0, filter: "blur(0px)" }}
+            initial={{ opacity: 0, x: -30 }}
+            whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true }}
-            transition={{ duration: 0.9, delay: 0.3 }}
+            transition={{ duration: 0.7, delay: 0.15 }}
             className="lg:col-span-7"
           >
             <TiltCard className="h-full">
-              <div className="relative bg-[#09090c]/70 backdrop-blur-2xl border border-white/10 rounded-[30px] p-6 sm:p-10 lg:p-12 shadow-[0_25px_60px_rgba(0,0,0,0.8),0_0_40px_rgba(59,130,246,0.1)] overflow-hidden group hover:border-[#3b82f6]/40 transition-all duration-500">
+              <div className="relative bg-[#09090c]/85 backdrop-blur-md border border-white/10 rounded-[30px] p-6 sm:p-10 lg:p-12 shadow-[0_25px_60px_rgba(0,0,0,0.8),0_0_40px_rgba(59,130,246,0.1)] overflow-hidden group hover:border-[#3b82f6]/40 transition-colors duration-500">
                 {/* Floating Top Reflection Edge */}
                 <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-white/20 to-transparent" />
                 <div className="absolute top-0 right-0 w-64 h-64 bg-[#3b82f6]/10 rounded-full blur-3xl pointer-events-none group-hover:bg-[#3b82f6]/20 transition-all duration-700" />
@@ -537,15 +447,15 @@ const Contact = () => {
 
           {/* RIGHT SIDE (5 COLUMNS): STACKED INTERACTIVE INFORMATION CARDS */}
           <motion.div
-            initial={{ opacity: 0, x: 40, filter: "blur(10px)" }}
-            whileInView={{ opacity: 1, x: 0, filter: "blur(0px)" }}
+            initial={{ opacity: 0, x: 30 }}
+            whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true }}
-            transition={{ duration: 0.9, delay: 0.4 }}
+            transition={{ duration: 0.7, delay: 0.2 }}
             className="lg:col-span-5 space-y-6"
           >
             {/* CARD 1: PROFILE CARD */}
             <TiltCard>
-              <div className="bg-[#09090c]/70 backdrop-blur-2xl border border-white/10 rounded-[28px] p-6 sm:p-7 shadow-xl hover:border-[#3b82f6]/40 transition-all duration-300 relative overflow-hidden group">
+              <div className="bg-[#09090c]/85 backdrop-blur-md border border-white/10 rounded-[28px] p-6 sm:p-7 shadow-xl hover:border-[#3b82f6]/40 transition-colors duration-300 relative overflow-hidden group">
                 <div className="flex items-center gap-5">
                   {/* Circular Profile Avatar with Glowing Ring */}
                   <div className="relative flex-shrink-0">
@@ -589,7 +499,7 @@ const Contact = () => {
 
             {/* CARD 3: SOCIAL LINKS */}
             <TiltCard>
-              <div className="bg-[#09090c]/70 backdrop-blur-2xl border border-white/10 rounded-[28px] p-6 sm:p-7 shadow-xl hover:border-[#3b82f6]/40 transition-all duration-300 relative overflow-hidden group">
+              <div className="bg-[#09090c]/85 backdrop-blur-md border border-white/10 rounded-[28px] p-6 sm:p-7 shadow-xl hover:border-[#3b82f6]/40 transition-colors duration-300 relative overflow-hidden group">
                 <h4 className="text-sm uppercase tracking-wider font-semibold text-white/50 mb-5 flex items-center justify-between">
                   <span>Connect Across Platforms</span>
                   <Globe className="w-4 h-4 text-[#3b82f6]" />
@@ -619,7 +529,7 @@ const Contact = () => {
 
             {/* CARD 4: AVAILABILITY STATUS CARD */}
             <TiltCard>
-              <div className="bg-[#09090c]/70 backdrop-blur-2xl border border-white/10 rounded-[28px] p-6 sm:p-7 shadow-xl hover:border-[#3b82f6]/40 transition-all duration-300 relative overflow-hidden group">
+              <div className="bg-[#09090c]/85 backdrop-blur-md border border-white/10 rounded-[28px] p-6 sm:p-7 shadow-xl hover:border-[#3b82f6]/40 transition-colors duration-300 relative overflow-hidden group">
                 <h4 className="text-sm uppercase tracking-wider font-semibold text-white/50 mb-4 flex items-center gap-2">
                   <Briefcase className="w-4 h-4 text-[#3b82f6]" />
                   <span>Current Availability</span>
